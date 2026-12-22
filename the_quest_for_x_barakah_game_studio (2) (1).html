@@ -1,0 +1,1988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Quest for X — Barakah Game Studio</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Typography: Cinzel (Display), Inter (UI), JetBrains Mono (Math/Coords) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <!-- ==================== CSS STYLES ==================== -->
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090d16;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', serif;
+    }
+
+    .font-mono-math {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.84);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+    }
+
+    .gold-glow {
+      box-shadow: 0 0 28px rgba(245, 158, 11, 0.22);
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .animate-float {
+      animation: floatSlow 3.6s ease-in-out infinite;
+    }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -24; }
+    }
+
+    .animate-dash {
+      animation: dashFlow 1.2s linear infinite;
+    }
+
+    @keyframes chestOpen {
+      0% { transform: rotateX(0deg) translateY(0); }
+      100% { transform: rotateX(-52deg) translateY(-10px); }
+    }
+
+    .chest-lid-open {
+      transform-origin: bottom center;
+      animation: chestOpen 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes confettiDrop {
+      0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(95vh) rotate(720deg); opacity: 0; }
+    }
+
+    .confetti-piece {
+      position: fixed;
+      top: -20px;
+      width: 9px;
+      height: 14px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 60;
+      animation: confettiDrop linear forwards;
+    }
+
+    @keyframes wrongShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-5px); }
+      40%, 80% { transform: translateX(5px); }
+    }
+
+    .animate-shake {
+      animation: wrongShake 0.35s ease-in-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-slate-100 selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- ==================== HTML STRUCTURE ==================== -->
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Password Modal for Host / Preview Mode -->
+  <div id="hostPasswordModal" onclick="if (event.target === this) closeHostPasswordModal();"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="glass-panel rounded-2xl max-w-md w-full p-6 border border-amber-500/40 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-amber-300 text-lg">🔐</span>
+          <div>
+            <h3 class="font-display text-lg font-bold text-amber-300">Host Director Access</h3>
+            <p class="text-xs text-slate-400">Enter the host password to unlock preview &amp; stage controls.</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeHostPasswordModal()" aria-label="Close modal"
+          class="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">✕</button>
+      </div>
+
+      <form id="hostPasswordForm" onsubmit="submitHostPassword(event)" class="space-y-4 mt-4">
+        <div>
+          <label for="hostPasswordInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">Host Password</label>
+          <div class="relative">
+            <input id="hostPasswordInput" type="password" autocomplete="off"
+              class="w-full px-3.5 py-2.5 pr-14 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-sm focus:outline-none focus:border-amber-400"
+              placeholder="Enter password..." />
+            <button type="button" id="hostPasswordToggleBtn" onclick="toggleHostPasswordVisibility()"
+              class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-amber-300 px-2 py-1 rounded">
+              Show
+            </button>
+          </div>
+          <p id="hostPasswordError" class="hidden text-xs text-rose-400 mt-1.5 font-medium">Incorrect password. Access denied.</p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" onclick="closeHostPasswordModal()"
+            class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm font-semibold transition">
+            Cancel
+          </button>
+          <button type="submit"
+            class="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 text-sm font-bold shadow-lg transition">
+            Unlock Host Mode
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Top Navigation Header -->
+  <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 cursor-pointer" onclick="returnToIntro()">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-400 via-amber-500 to-orange-600 flex items-center justify-center text-slate-950 font-display font-extrabold text-xl shadow-md">
+          X
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-display font-bold text-base sm:text-lg tracking-wide text-amber-300">The Quest for X</span>
+            <span class="hidden sm:inline-block px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+              Barakah Game Studio
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400">Coordinate Navigation &bull; Algebra &amp; Functions &bull; Vault Escape</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button type="button" id="hostToggleBtn" onclick="handleHostToggleClick()"
+          class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 flex items-center gap-1.5 transition">
+          <span>🎬</span>
+          <span>Host Preview: OFF</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Host Director Toolbar (Visible only when unlocked) -->
+    <div id="hostToolbar" class="hidden bg-amber-950/75 border-t border-amber-500/40 px-4 py-2.5">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-md bg-amber-500 text-slate-950 text-[11px] font-extrabold uppercase tracking-wider">Host Director</span>
+          <span id="hostStageLabel" class="text-xs text-amber-200 font-medium">Stage: Character Setup</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="hostJumpToStage('intro')" class="px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-amber-500/30 text-[11px] font-semibold text-amber-100">Intro</button>
+          <button type="button" onclick="hostJumpToStage(0)" class="px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-amber-500/30 text-[11px] font-semibold text-amber-100">1. Jungle ★</button>
+          <button type="button" onclick="hostJumpToStage(1)" class="px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-amber-500/30 text-[11px] font-semibold text-amber-100">2. Parrot ★★</button>
+          <button type="button" onclick="hostJumpToStage(2)" class="px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-amber-500/30 text-[11px] font-semibold text-amber-100">3. Rapids ★★★</button>
+          <button type="button" onclick="hostJumpToStage(3)" class="px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-amber-500/30 text-[11px] font-semibold text-amber-100">4. Temple ★★★★</button>
+          <button type="button" onclick="hostJumpToStage(4)" class="px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-amber-500/30 text-[11px] font-semibold text-amber-100">5. Escape Room ★★★★★</button>
+          <button type="button" onclick="hostJumpToStage('victory')" class="px-2.5 py-1 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-amber-500/30 text-[11px] font-semibold text-amber-100">6. Victory</button>
+          <span class="hidden sm:inline text-amber-500/50 mx-1">|</span>
+          <button type="button" id="hostAutoFillBtn" onclick="hostAutoFillCurrent()" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-[11px] font-bold text-sky-200">
+            ✨ Auto-Fill Answer
+          </button>
+          <button type="button" id="hostSkipBtn" onclick="hostSolveAndAdvance()" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/35 border border-emerald-400/50 text-[11px] font-bold text-emerald-200">
+            ⚡ Solve &amp; Advance &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-6xl mx-auto px-4 py-6 sm:py-8">
+
+    <!-- ==================== 1. INTRO & CHARACTER SELECTION SCREEN ==================== -->
+    <section id="introScreen" class="space-y-8">
+      <!-- Hero Banner -->
+      <div class="glass-panel rounded-3xl p-6 sm:p-8 border border-amber-500/25 gold-glow relative overflow-hidden">
+        <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-amber-500/10 blur-3xl pointer-events-none"></div>
+        <div class="max-w-3xl space-y-3 relative z-10">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300 text-xs font-semibold">
+            <span>🧭</span>
+            <span>Interactive Algebra &amp; Coordinate Expedition</span>
+          </div>
+          <h1 class="font-display text-3xl sm:text-5xl font-extrabold tracking-tight text-white">
+            Chart the Grid. Crack the Runes. <span class="text-amber-400">Unlock X.</span>
+          </h1>
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            Plot <span class="font-mono-math text-amber-300">y = mx + b</span> routes across a Cartesian plane from checkpoint to checkpoint, conquer escalating math trials—from linear equations to inequalities and composite functions—and breach the 3-lock <span class="text-amber-300 font-semibold">Vault of X</span> escape room.
+          </p>
+        </div>
+
+        <!-- Expedition Route Preview Strip -->
+        <div class="mt-6 pt-5 border-t border-slate-800/90">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-3">Expedition Checkpoints &amp; Escalating Trials</p>
+          <div id="setupDestStrip" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+        </div>
+      </div>
+
+      <!-- Step 1: Choose Explorer Class + Step 2: Seed Launch -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Explorer Class Cards -->
+        <div class="lg:col-span-2 glass-panel rounded-3xl p-6 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Step 1 of 2</span>
+              <h2 class="font-display text-xl sm:text-2xl font-bold text-white">Choose Your Explorer Class</h2>
+            </div>
+            <span class="text-xs text-slate-400 hidden sm:inline">Each class grants a unique mechanical power</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4" id="characterCards">
+            <!-- Knight -->
+            <button type="button" data-char="knight" onclick="selectCharacter('knight')"
+              class="char-card text-left p-4 rounded-2xl border-2 border-amber-400 bg-slate-900/95 shadow-lg transition flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-3xl">🛡️</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/40">Selected</span>
+                </div>
+                <h3 class="font-display text-lg font-bold text-white">Knight</h3>
+                <p class="text-xs text-slate-400 mt-1">Armored vanguard built to withstand mathematical traps.</p>
+              </div>
+              <div class="pt-2.5 border-t border-slate-800 space-y-1 text-xs">
+                <div class="text-emerald-300 font-semibold">+ 4 Heart Shields</div>
+                <div class="text-amber-300 font-semibold">+ Aegis Block (1st mistake free)</div>
+              </div>
+            </button>
+
+            <!-- Adventurer -->
+            <button type="button" data-char="adventurer" onclick="selectCharacter('adventurer')"
+              class="char-card text-left p-4 rounded-2xl border-2 border-slate-800 hover:border-slate-600 bg-slate-900/60 transition flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-3xl">🧭</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-800 text-slate-400">Navigator</span>
+                </div>
+                <h3 class="font-display text-lg font-bold text-white">Adventurer</h3>
+                <p class="text-xs text-slate-400 mt-1">Master cartographer with visual grid surveying tools.</p>
+              </div>
+              <div class="pt-2.5 border-t border-slate-800 space-y-1 text-xs">
+                <div class="text-sky-300 font-semibold">+ Live Rise (Δy) / Run (Δx) Guides</div>
+                <div class="text-amber-300 font-semibold">+ 2 Survey Slope (m) Charges</div>
+              </div>
+            </button>
+
+            <!-- Wizard -->
+            <button type="button" data-char="wizard" onclick="selectCharacter('wizard')"
+              class="char-card text-left p-4 rounded-2xl border-2 border-slate-800 hover:border-slate-600 bg-slate-900/60 transition flex flex-col justify-between gap-3">
+              <div>
+                <div class="flex items-center justify-between mb-2">
+                  <span class="text-3xl">🧙</span>
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-800 text-slate-400">Arcanist</span>
+                </div>
+                <h3 class="font-display text-lg font-bold text-white">Wizard</h3>
+                <p class="text-xs text-slate-400 mt-1">Deciphers ancient symbolic runes for bonus treasure score.</p>
+              </div>
+              <div class="pt-2.5 border-t border-slate-800 space-y-1 text-xs">
+                <div class="text-purple-300 font-semibold">+ 3 Arcane Step-by-Step Hints</div>
+                <div class="text-amber-300 font-semibold">+ 15% Final Score Multiplier</div>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: Expedition Seed & Launch -->
+        <div class="glass-panel rounded-3xl p-6 flex flex-col justify-between gap-5">
+          <div class="space-y-4">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-sky-400">Step 2 of 2</span>
+              <h2 class="font-display text-xl font-bold text-white">Expedition Seed &amp; Launch</h2>
+            </div>
+
+            <div>
+              <label for="seedCodeInput" class="block text-xs font-semibold text-slate-300 mb-1.5">Challenge Seed Code</label>
+              <div class="flex gap-2">
+                <input id="seedCodeInput" type="text" maxlength="12" value="BARAKAH-01"
+                  class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-sky-500/40 text-sky-200 font-mono-math text-sm uppercase focus:outline-none focus:border-sky-300"
+                  placeholder="ENTER SEED" />
+                <button type="button" id="randomSeedBtn" onclick="generateRandomSeed()" title="Random Seed"
+                  class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200">
+                  🎲
+                </button>
+                <button type="button" id="dailySeedBtn" onclick="setDailySeed()" title="Daily Challenge Seed"
+                  class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300">
+                  Daily
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-2 mt-2">
+                <p class="text-[11px] text-slate-400">Same seed = identical map &amp; problems.</p>
+                <button type="button" id="copySeedBtn" onclick="copySeedInviteLink()"
+                  class="shrink-0 px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-[11px] font-bold transition">
+                  🔗 Copy Seed Link
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-800 space-y-2.5">
+            <button type="button" onclick="startExpedition(false)"
+              class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-400 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-display font-extrabold text-base tracking-wide shadow-xl transition transform active:scale-[0.99]">
+              Start Adventure &rarr;
+            </button>
+            <button type="button" onclick="handleHostLaunchFromIntro()"
+              class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-amber-500/30 text-amber-300 text-xs font-semibold transition">
+              🎬 Launch in Host / Preview Mode
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. ACTIVE GAMEPLAY SCREEN ==================== -->
+    <section id="gameScreen" class="hidden space-y-5">
+      <!-- Top HUD Status Bar -->
+      <div class="glass-panel rounded-2xl p-3.5 sm:px-5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div id="hudCharBadge" class="px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-amber-200 text-xs font-bold">
+            🛡️ Knight
+          </div>
+          <div id="hudShields" class="flex items-center gap-1 text-sm" title="Remaining Shields"></div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button type="button" id="hudAbilityBtn" onclick="useClassAbility()"
+            class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 text-xs font-bold transition disabled:opacity-50 disabled:cursor-not-allowed">
+            <span id="hudAbilityText">🛡️ Aegis Ready</span>
+          </button>
+          <div class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono-math">
+            Score: <span id="hudScore" class="text-amber-300 font-bold">0</span>
+          </div>
+          <div id="hudSeedBadge" class="hidden sm:block px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] font-mono-math text-slate-400">
+            SEED: BARAKAH-01
+          </div>
+        </div>
+      </div>
+
+      <!-- 5-Checkpoint Progress Stepper -->
+      <div id="routeStepper" class="grid grid-cols-5 gap-2"></div>
+
+      <!-- Main Split Workspace: Left = Coordinate Plane Map | Right = Active Trial / Escape Room -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left Column: Cartesian Coordinate Plane (-6 to +6) -->
+        <div class="lg:col-span-6 glass-panel rounded-3xl p-4 sm:p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="font-display text-base sm:text-lg font-bold text-white">Cartesian Navigation Map</h3>
+              <p class="text-xs text-slate-400">Plot <span class="font-mono-math text-amber-300">y = mx + b</span> between coordinate pins</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 font-mono-math text-[11px] text-slate-300">
+              Grid: [-6, 6]
+            </span>
+          </div>
+
+          <!-- Responsive SVG Coordinate Plane -->
+          <div class="relative w-full aspect-square max-w-[520px] mx-auto rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden shadow-inner">
+            <svg id="coordPlaneSvg" viewBox="0 0 540 540" class="w-full h-full select-none" onclick="if (event.target === this) hidePinTooltip();"></svg>
+            <!-- Hover / Tap Tooltip -->
+            <div id="mapTooltip" class="hidden pointer-events-none absolute z-20 px-2.5 py-1.5 rounded-lg bg-slate-900/95 border border-amber-400/50 text-[11px] text-slate-100 shadow-lg whitespace-nowrap"></div>
+          </div>
+
+          <!-- Compact Route Legend Strip -->
+          <div id="mapRouteLegend" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 pt-1 text-[11px]"></div>
+        </div>
+
+        <!-- Right Column: Destination Challenge / 3-Lock Escape Room -->
+        <div class="lg:col-span-6 glass-panel rounded-3xl p-5 sm:p-6 space-y-5">
+          <!-- Destination Header -->
+          <div class="flex items-start justify-between gap-3 pb-4 border-b border-slate-800">
+            <div class="flex items-center gap-3.5">
+              <div id="destLogoSlot" class="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-center shrink-0"></div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="phaseBadge" class="px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/40 text-[10px] font-bold uppercase tracking-wider">
+                    Phase 1: Plot Course
+                  </span>
+                  <span id="destDiffBadge" class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-300 text-[10px] font-bold">
+                    ★☆☆☆☆ Novice
+                  </span>
+                </div>
+                <h2 id="destTitle" class="font-display text-xl sm:text-2xl font-bold text-white mt-1">Snake Jungle</h2>
+                <p id="destTopicBadge" class="text-xs text-slate-400">Topic: Two-Step Linear Equations</p>
+              </div>
+            </div>
+          </div>
+
+          <p id="destLore" class="text-xs sm:text-sm text-slate-300 leading-relaxed bg-slate-900/70 p-3.5 rounded-2xl border border-slate-800/80"></p>
+
+          <!-- PHASE A: Slope-Intercept Navigation Form -->
+          <div id="slopeFormPanel" class="space-y-4">
+            <div class="p-4 rounded-2xl bg-slate-900 border border-sky-500/30 space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-sky-300">Course Plotting Equation</div>
+              <p id="slopePromptText" class="text-sm text-slate-200 leading-relaxed"></p>
+            </div>
+
+            <div id="slopeHintBox" class="hidden p-3.5 rounded-xl bg-purple-950/50 border border-purple-400/40 text-xs text-purple-200 leading-relaxed"></div>
+
+            <form onsubmit="submitSlopeEquation(event)" class="space-y-3">
+              <div class="flex flex-wrap items-center justify-center gap-2 p-4 rounded-2xl bg-slate-950 border border-slate-800 font-mono-math text-lg">
+                <span class="text-amber-300 font-bold">y =</span>
+                <input id="slopeInputM" type="text" required autocomplete="off"
+                  class="w-24 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-center text-white focus:outline-none focus:border-amber-400"
+                  placeholder="m" />
+                <span class="text-amber-300 font-bold">x +</span>
+                <input id="slopeInputB" type="text" required autocomplete="off"
+                  class="w-24 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-center text-white focus:outline-none focus:border-amber-400"
+                  placeholder="b" />
+              </div>
+              <p class="text-[11px] text-slate-400 text-center">Tip: Fractions like <span class="font-mono-math text-slate-300">-3/2</span> or decimals like <span class="font-mono-math text-slate-300">-1.5</span> are both accepted.</p>
+
+              <div id="slopeFeedback" class="hidden p-3 rounded-xl text-xs font-medium"></div>
+
+              <button type="submit" id="slopeSubmitBtn"
+                class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-500 hover:from-sky-400 hover:to-indigo-400 text-slate-950 font-bold text-sm shadow-lg transition">
+                Plot Trajectory &amp; Travel &rarr;
+              </button>
+            </form>
+          </div>
+
+          <!-- PHASE B: Checkpoint Math Trial Form (Checkpoints 1 to 4) -->
+          <div id="riddleFormPanel" class="hidden space-y-4">
+            <div class="p-4 rounded-2xl bg-slate-900 border border-amber-500/30 space-y-2">
+              <div class="text-xs font-bold uppercase tracking-wider text-amber-300">Checkpoint Guardian Trial</div>
+              <p id="riddlePromptText" class="text-sm sm:text-base text-white font-medium leading-relaxed"></p>
+            </div>
+
+            <div id="riddleHintBox" class="hidden p-3.5 rounded-xl bg-purple-950/50 border border-purple-400/40 text-xs text-purple-200 leading-relaxed"></div>
+
+            <form onsubmit="submitCheckpointRiddle(event)" class="space-y-3">
+              <div class="flex items-center justify-center gap-3 p-4 rounded-2xl bg-slate-950 border border-slate-800 font-mono-math text-lg">
+                <span class="text-amber-300 font-bold">x =</span>
+                <input id="riddleInputX" type="text" required autocomplete="off"
+                  class="w-36 px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-center text-white focus:outline-none focus:border-amber-400"
+                  placeholder="Enter value" />
+              </div>
+
+              <div id="riddleFeedback" class="hidden p-3 rounded-xl text-xs font-medium"></div>
+
+              <button type="submit" id="riddleSubmitBtn"
+                class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-sm shadow-lg transition">
+                Submit Answer &amp; Claim Seal &rarr;
+              </button>
+            </form>
+          </div>
+
+          <!-- PHASE C: Final Destination 3-Lock Mini Escape Room (Checkpoint 5: Vault of X) -->
+          <div id="escapeRoomPanel" class="hidden space-y-4">
+            <!-- Animated Vault Door Diagram -->
+            <div class="p-4 rounded-2xl bg-slate-950 border border-amber-500/35">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-bold uppercase tracking-wider text-amber-300">Sanctum Vault Mechanism</span>
+                <span id="vaultStatusText" class="text-xs font-mono-math text-rose-300">3 / 3 Locks Engaged</span>
+              </div>
+              <svg viewBox="0 0 360 115" class="w-full h-28">
+                <!-- Power Conduits -->
+                <line id="vaultConduit1" x1="55" y1="30" x2="155" y2="57" stroke="#334155" stroke-width="3" stroke-dasharray="5 4" />
+                <line id="vaultConduit2" x1="55" y1="85" x2="155" y2="57" stroke="#334155" stroke-width="3" stroke-dasharray="5 4" />
+                <line id="vaultConduit3" x1="305" y1="57" x2="205" y2="57" stroke="#334155" stroke-width="3" stroke-dasharray="5 4" />
+
+                <!-- Central Vault Core -->
+                <circle id="vaultCoreGlow" cx="180" cy="57" r="34" fill="#0f172a" stroke="#f59e0b" stroke-width="3" />
+                <text x="180" y="64" text-anchor="middle" fill="#fbbf24" font-family="Cinzel, serif" font-weight="800" font-size="22">X</text>
+
+                <!-- Locking Bolts -->
+                <rect id="vaultBolt1" x="136" y="34" width="18" height="8" rx="3" fill="#f43f5e" />
+                <rect id="vaultBolt2" x="136" y="72" width="18" height="8" rx="3" fill="#f43f5e" />
+                <rect id="vaultBolt3" x="206" y="53" width="18" height="8" rx="3" fill="#f43f5e" />
+
+                <!-- Node Badges -->
+                <circle cx="48" cy="30" r="14" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+                <text x="48" y="34" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="bold">I</text>
+
+                <circle cx="48" cy="85" r="14" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+                <text x="48" y="89" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="bold">II</text>
+
+                <circle cx="312" cy="57" r="14" fill="#1e293b" stroke="#64748b" stroke-width="2" />
+                <text x="312" y="61" text-anchor="middle" fill="#e2e8f0" font-size="11" font-weight="bold">III</text>
+              </svg>
+            </div>
+
+            <!-- Persistent Hint Box for Wizard Arcane Hints inside Escape Room -->
+            <div id="escapeHintBox" class="hidden p-3.5 rounded-xl bg-purple-950/50 border border-purple-400/40 text-xs text-purple-200 leading-relaxed"></div>
+
+            <!-- 3 Interactive Relic Locks -->
+            <div class="space-y-3">
+              <!-- Relic I -->
+              <div id="relicCard0" class="p-3.5 rounded-2xl bg-slate-900 border border-slate-700 space-y-2 transition">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-amber-300">Relic I &bull; Alchemist's Function Balance</span>
+                  <span id="relicStatus0" class="text-[11px] font-bold text-rose-400">🔒 Locked</span>
+                </div>
+                <p id="relicPrompt0" class="text-xs sm:text-sm text-slate-200"></p>
+                <div class="flex items-center gap-2 pt-1">
+                  <span class="font-mono-math text-xs text-amber-300">x =</span>
+                  <input id="relicInput0" type="text" autocomplete="off" placeholder="?"
+                    onkeydown="if (event.key === 'Enter') { event.preventDefault(); solveEscapeRelic(0); }"
+                    class="w-24 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 font-mono-math text-xs text-center text-white focus:outline-none focus:border-amber-400" />
+                  <button type="button" id="relicBtn0" onclick="solveEscapeRelic(0)"
+                    class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
+                    Disengage Bolt I
+                  </button>
+                </div>
+              </div>
+
+              <!-- Relic II -->
+              <div id="relicCard1" class="p-3.5 rounded-2xl bg-slate-900 border border-slate-700 space-y-2 transition">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-sky-300">Relic II &bull; Quadratic Inequality Obelisk</span>
+                  <span id="relicStatus1" class="text-[11px] font-bold text-rose-400">🔒 Locked</span>
+                </div>
+                <p id="relicPrompt1" class="text-xs sm:text-sm text-slate-200"></p>
+                <div class="flex items-center gap-2 pt-1">
+                  <span class="font-mono-math text-xs text-sky-300">x =</span>
+                  <input id="relicInput1" type="text" autocomplete="off" placeholder="?"
+                    onkeydown="if (event.key === 'Enter') { event.preventDefault(); solveEscapeRelic(1); }"
+                    class="w-24 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 font-mono-math text-xs text-center text-white focus:outline-none focus:border-sky-400" />
+                  <button type="button" id="relicBtn1" onclick="solveEscapeRelic(1)"
+                    class="px-3 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition">
+                    Disengage Bolt II
+                  </button>
+                </div>
+              </div>
+
+              <!-- Relic III -->
+              <div id="relicCard2" class="p-3.5 rounded-2xl bg-slate-900 border border-slate-700 space-y-2 transition">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-bold text-purple-300">Relic III &bull; Celestial Exponential Astrolabe</span>
+                  <span id="relicStatus2" class="text-[11px] font-bold text-rose-400">🔒 Locked</span>
+                </div>
+                <p id="relicPrompt2" class="text-xs sm:text-sm text-slate-200"></p>
+                <div class="flex items-center gap-2 pt-1">
+                  <span class="font-mono-math text-xs text-purple-300">x =</span>
+                  <input id="relicInput2" type="text" autocomplete="off" placeholder="?"
+                    onkeydown="if (event.key === 'Enter') { event.preventDefault(); solveEscapeRelic(2); }"
+                    class="w-24 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 font-mono-math text-xs text-center text-white focus:outline-none focus:border-purple-400" />
+                  <button type="button" id="relicBtn2" onclick="solveEscapeRelic(2)"
+                    class="px-3 py-1.5 rounded-lg bg-purple-500 hover:bg-purple-400 text-slate-950 font-bold text-xs transition">
+                    Disengage Bolt III
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. VICTORY & TREASURE VAULT FINALE ==================== -->
+    <section id="victoryScreen" class="hidden space-y-6">
+      <div id="confettiLayer"></div>
+
+      <div class="glass-panel rounded-3xl p-6 sm:p-10 border border-amber-400/40 gold-glow text-center space-y-5 relative overflow-hidden">
+        <!-- Animated Golden Treasure Chest SVG -->
+        <div class="w-36 h-32 mx-auto animate-float">
+          <svg viewBox="0 0 160 140" class="w-full h-full overflow-visible">
+            <defs>
+              <radialGradient id="treasureRadiant" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#fde047" stop-opacity="0.95" />
+                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <circle id="victoryChestGlow" cx="80" cy="70" r="62" fill="url(#treasureRadiant)" />
+            <!-- Chest Base -->
+            <rect x="28" y="68" width="104" height="54" rx="8" fill="#78350f" stroke="#fbbf24" stroke-width="3" />
+            <rect x="44" y="68" width="10" height="54" fill="#f59e0b" />
+            <rect x="106" y="68" width="10" height="54" fill="#f59e0b" />
+            <!-- Glowing X Emblem on Lock -->
+            <circle cx="80" cy="82" r="13" fill="#fef08a" stroke="#b45309" stroke-width="2.5" />
+            <text x="80" y="87" text-anchor="middle" font-family="Cinzel, serif" font-weight="800" font-size="14" fill="#78350f">X</text>
+            <!-- Chest Lid (animated) -->
+            <g id="victoryChestLid" class="chest-lid-open">
+              <path d="M26 68 Q26 36 80 36 Q134 36 134 68 Z" fill="#92400e" stroke="#fbbf24" stroke-width="3" />
+              <rect x="44" y="42" width="10" height="26" fill="#f59e0b" />
+              <rect x="106" y="42" width="10" height="26" fill="#f59e0b" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="space-y-2 max-w-2xl mx-auto">
+          <span id="victoryRankBadge" class="inline-block px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold uppercase tracking-wider">
+            Grandmaster Cartographer
+          </span>
+          <h1 class="font-display text-3xl sm:text-5xl font-extrabold text-white">
+            Treasure Unlocked: <span class="text-amber-400">You Found X!</span>
+          </h1>
+          <p id="victorySubtitle" class="text-sm text-slate-300">
+            Every slope plotted, every algebraic rune deciphered, and all three vault bolts disengaged.
+          </p>
+        </div>
+
+        <!-- Score & Action Buttons -->
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <div class="px-5 py-3 rounded-2xl bg-slate-900 border border-amber-500/40">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Expedition Score</div>
+            <div id="victoryFinalScore" class="font-mono-math text-2xl font-extrabold text-amber-300">1,450</div>
+          </div>
+          <button type="button" onclick="copyVictoryChallengeCard()"
+            class="px-5 py-3.5 rounded-2xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/50 text-sky-200 font-bold text-sm transition">
+            📋 Copy Seed &amp; Score Challenge
+          </button>
+          <button type="button" onclick="returnToIntro()"
+            class="px-5 py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-sm shadow-lg transition">
+            Play Another Seed &rarr;
+          </button>
+        </div>
+      </div>
+
+      <!-- Expedition Log & Hall of Explorers -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 glass-panel rounded-3xl p-5 sm:p-6 space-y-3">
+          <h3 class="font-display text-lg font-bold text-white">Cartographer's Expedition Log</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-xs">
+              <thead>
+                <tr class="border-b border-slate-800 text-slate-400 uppercase text-[10px]">
+                  <th class="py-2 pr-3">Checkpoint</th>
+                  <th class="py-2 pr-3">Route Equation</th>
+                  <th class="py-2 pr-3">Trial Topic</th>
+                  <th class="py-2">Solution</th>
+                </tr>
+              </thead>
+              <tbody id="victoryLogBody" class="divide-y divide-slate-800/70"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="glass-panel rounded-3xl p-5 sm:p-6 space-y-3">
+          <h3 class="font-display text-lg font-bold text-amber-300">Hall of Explorers</h3>
+          <p class="text-xs text-slate-400">Top local expedition records saved on this device.</p>
+          <div id="leaderboardList" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== JAVASCRIPT GAME ENGINE ==================== -->
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS, DESTINATION SVG LOGOS & GAME STATE
+    // =========================================================================
+    const HOST_PREVIEW_PASSWORD = 'welcome children';
+
+    const DESTINATIONS = [
+      {
+        id: 'jungle',
+        name: 'Snake Jungle',
+        shortName: 'Jungle',
+        difficulty: '★☆☆☆☆ Novice',
+        topic: 'Two-Step Linear Equations',
+        accent: '#10b981',
+        lore: 'Vines coil around ancient stone pillars. Chart a steady slope through the canopy and balance the serpent totem.',
+        svg: `<svg viewBox="0 0 32 32" class="w-full h-full">
+          <circle cx="16" cy="16" r="14" fill="#064e3b" stroke="#34d399" stroke-width="2"/>
+          <path d="M10 22 C10 16, 22 18, 22 12 C22 8, 13 8, 12 11" fill="none" stroke="#6ee7b7" stroke-width="2.6" stroke-linecap="round"/>
+          <circle cx="12" cy="11" r="2.2" fill="#fbbf24"/>
+        </svg>`
+      },
+      {
+        id: 'parrot',
+        name: "Parrot's Lookout",
+        shortName: 'Lookout',
+        difficulty: '★★☆☆☆ Scout',
+        topic: 'Ratios & Proportions',
+        accent: '#f59e0b',
+        lore: 'High above the mist, the scarlet macaw guards the spyglass ratios needed to spot the river rapids ahead.',
+        svg: `<svg viewBox="0 0 32 32" class="w-full h-full">
+          <circle cx="16" cy="16" r="14" fill="#78350f" stroke="#fbbf24" stroke-width="2"/>
+          <path d="M12 22 C12 14, 15 9, 20 10 C22 11, 22 14, 19 15 C21 17, 19 22, 15 23 Z" fill="#f97316"/>
+          <path d="M20 11 L24 13 L20 14 Z" fill="#fde047"/>
+          <circle cx="17.5" cy="12" r="1.2" fill="#0f172a"/>
+        </svg>`
+      },
+      {
+        id: 'rapids',
+        name: 'Piranha Rapids',
+        shortName: 'Rapids',
+        difficulty: '★★★☆☆ Navigator',
+        topic: 'Linear Inequalities (Sign Reversal)',
+        accent: '#38bdf8',
+        lore: 'Raging currents threaten to capsize your raft! Solve the inequality boundary to find the safest integer crossing.',
+        svg: `<svg viewBox="0 0 32 32" class="w-full h-full">
+          <circle cx="16" cy="16" r="14" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/>
+          <path d="M7 14 Q11.5 10, 16 14 T25 14" fill="none" stroke="#7dd3fc" stroke-width="2.4" stroke-linecap="round"/>
+          <path d="M7 20 Q11.5 16, 16 20 T25 20" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>`
+      },
+      {
+        id: 'temple',
+        name: 'Cursed Temple',
+        shortName: 'Temple',
+        difficulty: '★★★★☆ Scholar',
+        topic: 'Composite Functions f(g(x))',
+        accent: '#c084fc',
+        lore: 'Nested obsidian gears rotate inside the temple sanctum. Evaluate the inner and outer functions together to unlock the vault.',
+        svg: `<svg viewBox="0 0 32 32" class="w-full h-full">
+          <circle cx="16" cy="16" r="14" fill="#3b0764" stroke="#c084fc" stroke-width="2"/>
+          <polygon points="16,7 25,22 7,22" fill="none" stroke="#e9d5ff" stroke-width="2.2" stroke-linejoin="round"/>
+          <circle cx="16" cy="17" r="2.5" fill="#fbbf24"/>
+        </svg>`
+      },
+      {
+        id: 'vault',
+        name: 'The Vault of X',
+        shortName: 'Vault of X',
+        difficulty: '★★★★★ Grandmaster',
+        topic: '3-Lock Escape Room (Functions & Quadratics)',
+        accent: '#fbbf24',
+        lore: 'You have reached the heart of the island! Disengage all three ancient relic locks to swing open the golden Vault of X.',
+        svg: `<svg viewBox="0 0 32 32" class="w-full h-full">
+          <circle cx="16" cy="16" r="14" fill="#451a03" stroke="#fbbf24" stroke-width="2.2"/>
+          <rect x="10" y="14" width="12" height="9" rx="2" fill="#f59e0b"/>
+          <path d="M12 14 V11 A4 4 0 0 1 20 11 V14" fill="none" stroke="#fde047" stroke-width="2.2"/>
+        </svg>`
+      }
+    ];
+
+    const state = {
+      character: 'knight',
+      seed: 'BARAKAH-01',
+      hostUnlocked: false,
+      hostActive: false,
+      pendingHostLaunch: false,
+      currentStageIndex: 0, // 0..4
+      phase: 'slope', // 'slope' | 'riddle' | 'escape'
+      shields: 4,
+      maxShields: 4,
+      aegisAvailable: true,
+      abilityCharges: 0,
+      score: 0,
+      baseCoord: { x: -5, y: -4 },
+      waypoints: [],
+      wrongTrajectory: null,
+      escapeLocks: [false, false, false],
+      logEntries: []
+    };
+
+    // =========================================================================
+    // 2. SEEDED RNG & PROCEDURAL EXPEDITION GENERATOR
+    // =========================================================================
+    function createSeededRng(seedStr) {
+      let h = 2166136261 >>> 0;
+      const str = String(seedStr || 'BARAKAH-01');
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return function () {
+        h += 0x6d2b79f5;
+        let t = Math.imul(h ^ (h >>> 15), 1 | h);
+        t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function randInt(rng, min, max) {
+      return Math.floor(rng() * (max - min + 1)) + min;
+    }
+
+    function buildExpeditionFromSeed(seedStr) {
+      const rng = createSeededRng(seedStr);
+
+      // 4 curated Cartesian routes inside [-5, 5] with non-zero Δx on every leg
+      const candidateCoords = [
+        [
+          { x: -5, y: -4 },
+          { x: -3, y: 0 },
+          { x: -1, y: 4 },
+          { x: 1, y: 1 },
+          { x: 3, y: -3 },
+          { x: 5, y: 3 }
+        ],
+        [
+          { x: -5, y: 3 },
+          { x: -3, y: -1 },
+          { x: -1, y: -5 },
+          { x: 1, y: -1 },
+          { x: 3, y: 3 },
+          { x: 5, y: -3 }
+        ],
+        [
+          { x: -4, y: -5 },
+          { x: -2, y: -1 },
+          { x: 0, y: 3 },
+          { x: 2, y: 0 },
+          { x: 4, y: -4 },
+          { x: 5, y: 1 }
+        ],
+        [
+          { x: -5, y: -2 },
+          { x: -2, y: 4 },
+          { x: 0, y: 0 },
+          { x: 2, y: -4 },
+          { x: 4, y: 2 },
+          { x: 5, y: 5 }
+        ]
+      ];
+      const chosenPath = candidateCoords[Math.floor(rng() * candidateCoords.length)];
+      state.baseCoord = chosenPath[0];
+
+      // 1. Snake Jungle: Two-Step Linear Equation (a*x + b = c)
+      const x1 = randInt(rng, 3, 9);
+      const a1 = randInt(rng, 2, 5);
+      const b1 = randInt(rng, 4, 15);
+      const c1 = a1 * x1 + b1;
+      const trial0 = {
+        type: 'riddle',
+        prompt: `Solve the serpent rune for x:  ${a1}x + ${b1} = ${c1}`,
+        answer: x1,
+        hint: `Subtract ${b1} from both sides to get ${a1}x = ${c1 - b1}, then divide both sides by ${a1}.`,
+        summaryText: `${a1}x + ${b1} = ${c1} → x = ${x1}`
+      };
+
+      // 2. Parrot's Lookout: Proportion Equation ((x + r) / r = q)
+      const ratioR = randInt(rng, 2, 5);
+      const ratioQ = randInt(rng, 3, 7);
+      const x2 = ratioR * (ratioQ - 1);
+      const trial1 = {
+        type: 'riddle',
+        prompt: `Balance the spyglass proportion for x:  (x + ${ratioR}) / ${ratioR} = ${ratioQ}`,
+        answer: x2,
+        hint: `Multiply both sides by ${ratioR} to get x + ${ratioR} = ${ratioR * ratioQ}, then subtract ${ratioR}.`,
+        summaryText: `(x + ${ratioR})/${ratioR} = ${ratioQ} → x = ${x2}`
+      };
+
+      // 3. Piranha Rapids: Linear Inequality with Negative Coefficient (flip sign!)
+      const boundX3 = randInt(rng, 2, 7);
+      const negA3 = -randInt(rng, 2, 4);
+      const addB3 = randInt(rng, 5, 14);
+      const rhs3 = negA3 * boundX3 + addB3;
+      const ansX3 = boundX3 + 1;
+      const trial2 = {
+        type: 'riddle',
+        prompt: `Find the SMALLEST integer x that satisfies the rapids inequality:  ${negA3}x + ${addB3} < ${rhs3}`,
+        answer: ansX3,
+        hint: `Subtract ${addB3} (${negA3}x < ${rhs3 - addB3}). Dividing by ${negA3} flips '<' to '>', giving x > ${boundX3}. What is the smallest integer greater than ${boundX3}?`,
+        summaryText: `${negA3}x + ${addB3} < ${rhs3} → min int x = ${ansX3}`
+      };
+
+      // 4. Cursed Temple: Composite Function f(g(x)) = target
+      const ansX4 = randInt(rng, 2, 6);
+      const gShift = randInt(rng, 1, 4);
+      const innerVal = ansX4 + gShift;
+      const fMult = randInt(rng, 2, 4);
+      const fSub = randInt(rng, 1, 5);
+      const target4 = fMult * innerVal - fSub;
+      const trial3 = {
+        type: 'riddle',
+        prompt: `Let f(u) = ${fMult}u - ${fSub} and g(x) = x + ${gShift}. Solve the composite function f(g(x)) = ${target4} for x.`,
+        answer: ansX4,
+        hint: `First solve ${fMult}u - ${fSub} = ${target4} to get u = ${innerVal}. Then set g(x) = x + ${gShift} = ${innerVal} and solve for x.`,
+        summaryText: `f(g(x)) = ${target4} → x = ${ansX4}`
+      };
+
+      // 5. The Vault of X: 3-Lock Escape Room
+      // Lock I: Function equilibrium f(x) = g(x) => 4(x - 1) + 3 = 2x + c
+      const lockAns0 = randInt(rng, 3, 8);
+      const cVal0 = 2 * lockAns0 - 1;
+
+      // Lock II: Quadratic inequality E(x) = x^2 - k < bound => greatest integer x
+      const lockAns1 = randInt(rng, 3, 6);
+      const kVal1 = randInt(rng, 2, 5);
+      const bound1 = (lockAns1 + 1) * (lockAns1 + 1) - kVal1;
+
+      // Lock III: Exponential function h(x) = 3 * 2^(x - 2) + 4 = target
+      const expPower = randInt(rng, 2, 4);
+      const lockAns2 = expPower + 2;
+      const target2 = 3 * Math.pow(2, expPower) + 4;
+
+      const trial4 = {
+        type: 'escape',
+        locks: [
+          {
+            prompt: `Find x where f(x) = g(x), given f(x) = 4(x - 1) + 3 and g(x) = 2x + ${cVal0}.`,
+            answer: lockAns0,
+            hint: `Expand f(x) = 4x - 1. Set 4x - 1 = 2x + ${cVal0}, which simplifies to 2x = ${cVal0 + 1}.`
+          },
+          {
+            prompt: `Find the GREATEST integer x such that E(x) < ${bound1}, where E(x) = x² - ${kVal1}.`,
+            answer: lockAns1,
+            hint: `Add ${kVal1} to both sides: x² < ${bound1 + kVal1}. Since √${bound1 + kVal1} = ${lockAns1 + 1}, pick the largest integer strictly less than ${lockAns1 + 1}.`
+          },
+          {
+            prompt: `Solve h(x) = ${target2} for x, where h(x) = 3 · 2^(x - 2) + 4.`,
+            answer: lockAns2,
+            hint: `Subtract 4 (3 · 2^(x - 2) = ${target2 - 4}), then divide by 3: 2^(x - 2) = ${Math.pow(2, expPower)} = 2^${expPower}, so x - 2 = ${expPower}.`
+          }
+        ],
+        summaryText: `Vault Locks: x₁=${lockAns0}, x₂=${lockAns1}, x₃=${lockAns2}`
+      };
+
+      const trials = [trial0, trial1, trial2, trial3, trial4];
+
+      state.waypoints = DESTINATIONS.map((dest, idx) => {
+        const from = chosenPath[idx];
+        const to = chosenPath[idx + 1];
+        const m = (to.y - from.y) / (to.x - from.x);
+        const b = from.y - m * from.x;
+        return {
+          ...dest,
+          from,
+          to,
+          m,
+          b,
+          trial: trials[idx]
+        };
+      });
+    }
+
+    // =========================================================================
+    // 3. NUMERIC PARSER & FRACTION FORMATTER
+    // =========================================================================
+    function parseMathNumber(raw) {
+      if (raw === null || raw === undefined) return NaN;
+      const cleaned = String(raw).trim().replace(/\s+/g, '');
+      if (!cleaned) return NaN;
+      if (cleaned.includes('/')) {
+        const parts = cleaned.split('/');
+        if (parts.length !== 2) return NaN;
+        const num = Number(parts[0]);
+        const den = Number(parts[1]);
+        if (!Number.isFinite(num) || !Number.isFinite(den) || den === 0) return NaN;
+        return num / den;
+      }
+      const val = Number(cleaned);
+      return Number.isFinite(val) ? val : NaN;
+    }
+
+    function formatSlopeOrIntercept(val) {
+      if (Math.abs(val - Math.round(val)) < 1e-6) return String(Math.round(val));
+      for (const den of [2, 3, 4, 5, 6, 8]) {
+        const num = Math.round(val * den);
+        if (Math.abs(num / den - val) < 1e-6) {
+          return `${num}/${den}`;
+        }
+      }
+      return Number(val.toFixed(2)).toString();
+    }
+
+    function formatLinearEquation(m, b) {
+      const mStr = formatSlopeOrIntercept(m);
+      const bStr = formatSlopeOrIntercept(Math.abs(b));
+      const sign = b >= 0 ? '+' : '-';
+      return `y = ${mStr}x ${sign} ${bStr}`;
+    }
+
+    // =========================================================================
+    // 4. SHAREABLE SHORT SEED URL & CLIPBOARD HELPERS
+    // =========================================================================
+    function buildSeedShareUrl(seedStr) {
+      const normalized = String(seedStr || 'BARAKAH-01').trim().toUpperCase();
+      const isLiveHttp =
+        window.location.protocol.startsWith('http') &&
+        window.location.hostname &&
+        !window.location.href.startsWith('about:');
+      const baseUrl = isLiveHttp
+        ? `${window.location.origin}${window.location.pathname}`
+        : 'https://barakahq.netlify.app/';
+      if (!normalized || normalized === 'BARAKAH-01') {
+        return baseUrl;
+      }
+      return `${baseUrl}#${encodeURIComponent(normalized)}`;
+    }
+
+    function copyTextToClipboard(text, successMsg, icon = '📋') {
+      try {
+        const tempArea = document.createElement('textarea');
+        tempArea.value = text;
+        tempArea.style.position = 'fixed';
+        tempArea.style.opacity = '0';
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempArea);
+        showToast(successMsg, icon);
+      } catch (err) {
+        showToast(`Link: ${text}`, icon);
+      }
+    }
+
+    function copySeedInviteLink() {
+      const inputEl = document.getElementById('seedCodeInput');
+      const rawSeed = inputEl ? inputEl.value.trim().toUpperCase() : '';
+      const seed = rawSeed || state.seed || 'BARAKAH-01';
+      if (inputEl && !rawSeed) {
+        inputEl.value = seed;
+      }
+      const shareUrl = buildSeedShareUrl(seed);
+      copyTextToClipboard(shareUrl, `Copied invite link: ${shareUrl}`, '🔗');
+    }
+    window.copySeedInviteLink = copySeedInviteLink;
+
+    function showToast(message, icon = '✨') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const toast = document.createElement('div');
+      toast.className = 'pointer-events-auto glass-panel border border-amber-400/50 rounded-xl px-4 py-2.5 text-xs text-slate-100 shadow-xl flex items-center gap-2 transition duration-300';
+      toast.innerHTML = `<span class="text-base">${icon}</span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 5. HOST / PREVIEW MODE (PASSWORD: "welcome children")
+    // =========================================================================
+    function handleHostToggleClick() {
+      if (state.hostUnlocked) {
+        state.hostActive = !state.hostActive;
+        updateHostToolbarUI();
+        showToast(state.hostActive ? 'Host Director Toolbar enabled.' : 'Host Director Toolbar hidden.', '🎬');
+      } else {
+        state.pendingHostLaunch = false;
+        openHostPasswordModal();
+      }
+    }
+
+    function handleHostLaunchFromIntro() {
+      if (state.hostUnlocked) {
+        state.hostActive = true;
+        updateHostToolbarUI();
+        startExpedition(true);
+      } else {
+        state.pendingHostLaunch = true;
+        openHostPasswordModal();
+      }
+    }
+
+    function openHostPasswordModal() {
+      const modal = document.getElementById('hostPasswordModal');
+      const input = document.getElementById('hostPasswordInput');
+      const err = document.getElementById('hostPasswordError');
+      if (err) err.classList.add('hidden');
+      if (input) {
+        input.value = '';
+        input.type = 'password';
+      }
+      const toggleBtn = document.getElementById('hostPasswordToggleBtn');
+      if (toggleBtn) toggleBtn.textContent = 'Show';
+      if (modal) modal.classList.remove('hidden');
+      setTimeout(() => input && input.focus(), 50);
+    }
+
+    function closeHostPasswordModal() {
+      const modal = document.getElementById('hostPasswordModal');
+      if (modal) modal.classList.add('hidden');
+      state.pendingHostLaunch = false;
+    }
+
+    function toggleHostPasswordVisibility() {
+      const input = document.getElementById('hostPasswordInput');
+      const btn = document.getElementById('hostPasswordToggleBtn');
+      if (!input || !btn) return;
+      if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        input.type = 'password';
+        btn.textContent = 'Show';
+      }
+    }
+
+    function submitHostPassword(event) {
+      event.preventDefault();
+      const input = document.getElementById('hostPasswordInput');
+      const err = document.getElementById('hostPasswordError');
+      const entered = input ? input.value : '';
+      if (entered === HOST_PREVIEW_PASSWORD) {
+        const shouldLaunch = state.pendingHostLaunch;
+        state.hostUnlocked = true;
+        state.hostActive = true;
+        state.pendingHostLaunch = false;
+        closeHostPasswordModal();
+        updateHostToolbarUI();
+        showToast('Host Director Mode unlocked!', '🔓');
+        if (shouldLaunch) {
+          startExpedition(true);
+        }
+      } else {
+        if (err) {
+          err.classList.remove('hidden');
+          err.classList.remove('animate-shake');
+          void err.offsetWidth;
+          err.classList.add('animate-shake');
+        }
+      }
+    }
+
+    function updateHostToolbarUI() {
+      const toggleBtn = document.getElementById('hostToggleBtn');
+      const toolbar = document.getElementById('hostToolbar');
+      const stageLabel = document.getElementById('hostStageLabel');
+      if (toggleBtn) {
+        toggleBtn.innerHTML = state.hostActive
+          ? '<span>🎬</span><span class="text-amber-300">Host Preview: ON</span>'
+          : '<span>🎬</span><span>Host Preview: OFF</span>';
+      }
+      if (toolbar) {
+        toolbar.classList.toggle('hidden', !state.hostActive);
+      }
+      if (stageLabel) {
+        if (!document.getElementById('introScreen').classList.contains('hidden')) {
+          stageLabel.textContent = 'Stage: Character & Seed Setup';
+        } else if (!document.getElementById('victoryScreen').classList.contains('hidden')) {
+          stageLabel.textContent = 'Stage: Victory Vault Finale';
+        } else {
+          const wp = state.waypoints[state.currentStageIndex];
+          stageLabel.textContent = `Stage ${state.currentStageIndex + 1}/5: ${wp ? wp.name : ''} (${state.phase.toUpperCase()})`;
+        }
+      }
+    }
+
+    function hostJumpToStage(target) {
+      if (!state.hostUnlocked) {
+        openHostPasswordModal();
+        return;
+      }
+      if (target === 'intro') {
+        returnToIntro();
+        updateHostToolbarUI();
+        return;
+      }
+      if (state.waypoints.length === 0) {
+        const rawSeed = document.getElementById('seedCodeInput').value.trim().toUpperCase() || 'BARAKAH-01';
+        state.seed = rawSeed;
+        buildExpeditionFromSeed(state.seed);
+      }
+      if (target === 'victory') {
+        state.logEntries = state.waypoints.map(wp => ({
+          name: wp.name,
+          eq: formatLinearEquation(wp.m, wp.b),
+          topic: wp.topic,
+          sol: wp.trial.summaryText
+        }));
+        if (state.score === 0) state.score = 1250;
+        showVictoryScreen();
+        updateHostToolbarUI();
+        return;
+      }
+      const idx = Number(target);
+      if (Number.isInteger(idx) && idx >= 0 && idx < state.waypoints.length) {
+        document.getElementById('introScreen').classList.add('hidden');
+        document.getElementById('victoryScreen').classList.add('hidden');
+        document.getElementById('gameScreen').classList.remove('hidden');
+        state.currentStageIndex = idx;
+        state.phase = 'slope';
+        state.wrongTrajectory = null;
+        state.escapeLocks = [false, false, false];
+        resetEscapeInputs();
+        renderActiveStage();
+        updateHostToolbarUI();
+      }
+    }
+
+    function hostAutoFillCurrent() {
+      if (!state.hostUnlocked) {
+        openHostPasswordModal();
+        return;
+      }
+      if (!document.getElementById('gameScreen').classList.contains('hidden')) {
+        const wp = state.waypoints[state.currentStageIndex];
+        if (!wp) return;
+        if (state.phase === 'slope') {
+          document.getElementById('slopeInputM').value = formatSlopeOrIntercept(wp.m);
+          document.getElementById('slopeInputB').value = formatSlopeOrIntercept(wp.b);
+        } else if (state.phase === 'riddle') {
+          document.getElementById('riddleInputX').value = wp.trial.answer;
+        } else if (state.phase === 'escape') {
+          wp.trial.locks.forEach((lk, i) => {
+            if (!state.escapeLocks[i]) {
+              document.getElementById(`relicInput${i}`).value = lk.answer;
+            }
+          });
+        }
+        showToast('Auto-filled exact solution.', '✨');
+      }
+    }
+
+    function hostSolveAndAdvance() {
+      if (!state.hostUnlocked) {
+        openHostPasswordModal();
+        return;
+      }
+      if (!document.getElementById('introScreen').classList.contains('hidden')) {
+        startExpedition(true);
+        return;
+      }
+      if (!document.getElementById('victoryScreen').classList.contains('hidden')) {
+        returnToIntro();
+        return;
+      }
+      const wp = state.waypoints[state.currentStageIndex];
+      if (!wp) return;
+      if (state.phase === 'slope') {
+        document.getElementById('slopeInputM').value = formatSlopeOrIntercept(wp.m);
+        document.getElementById('slopeInputB').value = formatSlopeOrIntercept(wp.b);
+        submitSlopeEquation(new Event('submit'));
+      } else if (state.phase === 'riddle') {
+        document.getElementById('riddleInputX').value = wp.trial.answer;
+        submitCheckpointRiddle(new Event('submit'));
+      } else if (state.phase === 'escape') {
+        for (let i = 0; i < 3; i++) {
+          if (!state.escapeLocks[i]) {
+            document.getElementById(`relicInput${i}`).value = wp.trial.locks[i].answer;
+            solveEscapeRelic(i);
+            break;
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // 6. INTRO SETUP & CHARACTER SELECTION
+    // =========================================================================
+    function renderSetupDestinationStrip() {
+      const strip = document.getElementById('setupDestStrip');
+      if (!strip) return;
+      strip.innerHTML = DESTINATIONS.map((d, i) => `
+        <div class="p-2.5 rounded-2xl bg-slate-900/90 border border-slate-800 flex items-center gap-2.5">
+          <div class="w-8 h-8 shrink-0">${d.svg}</div>
+          <div class="min-w-0">
+            <div class="text-[11px] font-bold text-white truncate">${i + 1}. ${d.shortName}</div>
+            <div class="text-[10px] text-amber-300/90 truncate">${d.difficulty.split(' ')[0]}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function selectCharacter(charKey) {
+      state.character = charKey;
+      document.querySelectorAll('.char-card').forEach(btn => {
+        const isSelected = btn.getAttribute('data-char') === charKey;
+        const badge = btn.querySelector('span.rounded-full');
+        if (isSelected) {
+          btn.classList.remove('border-slate-800', 'bg-slate-900/60');
+          btn.classList.add('border-amber-400', 'bg-slate-900/95', 'shadow-lg');
+          if (badge) {
+            badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-500/20 text-amber-300 border border-amber-400/40';
+            badge.textContent = 'Selected';
+          }
+        } else {
+          btn.classList.remove('border-amber-400', 'bg-slate-900/95', 'shadow-lg');
+          btn.classList.add('border-slate-800', 'bg-slate-900/60');
+          if (badge) {
+            badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-slate-800 text-slate-400';
+            const roleKey = btn.getAttribute('data-char');
+            badge.textContent = roleKey === 'knight' ? 'Vanguard' : roleKey === 'adventurer' ? 'Navigator' : 'Arcanist';
+          }
+        }
+      });
+    }
+
+    function generateRandomSeed() {
+      const prefixes = ['ALGEBRA', 'SLOPE', 'VAULT', 'RUNE', 'QUEST', 'MATRIX'];
+      const p = prefixes[Math.floor(Math.random() * prefixes.length)];
+      const num = String(Math.floor(10 + Math.random() * 89));
+      document.getElementById('seedCodeInput').value = `${p}-${num}`;
+    }
+
+    function setDailySeed() {
+      const now = new Date();
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const dd = String(now.getDate()).padStart(2, '0');
+      document.getElementById('seedCodeInput').value = `DAILY-${mm}${dd}`;
+      showToast('Loaded today’s Daily Challenge Seed!', '📅');
+    }
+
+    function startExpedition(viaHost) {
+      const rawSeed = document.getElementById('seedCodeInput').value.trim().toUpperCase() || 'BARAKAH-01';
+      document.getElementById('seedCodeInput').value = rawSeed;
+      state.seed = rawSeed;
+      state.currentStageIndex = 0;
+      state.phase = 'slope';
+      state.score = 0;
+      state.wrongTrajectory = null;
+      state.escapeLocks = [false, false, false];
+      state.logEntries = [];
+
+      if (state.character === 'knight') {
+        state.maxShields = 4;
+        state.shields = 4;
+        state.aegisAvailable = true;
+        state.abilityCharges = 1;
+      } else if (state.character === 'adventurer') {
+        state.maxShields = 3;
+        state.shields = 3;
+        state.aegisAvailable = false;
+        state.abilityCharges = 2;
+      } else {
+        state.maxShields = 3;
+        state.shields = 3;
+        state.aegisAvailable = false;
+        state.abilityCharges = 3;
+      }
+
+      buildExpeditionFromSeed(state.seed);
+      resetEscapeInputs();
+      document.getElementById('introScreen').classList.add('hidden');
+      document.getElementById('victoryScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+
+      renderActiveStage();
+      updateHostToolbarUI();
+      if (!viaHost) {
+        showToast(`Expedition started on seed ${state.seed}!`, '🧭');
+      }
+    }
+
+    function returnToIntro() {
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('victoryScreen').classList.add('hidden');
+      document.getElementById('introScreen').classList.remove('hidden');
+      updateHostToolbarUI();
+    }
+
+    // =========================================================================
+    // 7. CARTESIAN COORDINATE PLANE RENDERER (-6 to +6)
+    // =========================================================================
+    function coordToSvg(x, y) {
+      // 540x540 viewBox: origin at (270, 270), 38px per unit => [-6, 6] spans [42, 498]
+      return {
+        cx: 270 + x * 38,
+        cy: 270 - y * 38
+      };
+    }
+
+    function clipLineToGrid(m, b) {
+      // Compute true straight-line intersections with box [-6, 6] × [-6, 6]
+      const pts = [];
+      const addUnique = (x, y) => {
+        if (x < -6 - 1e-6 || x > 6 + 1e-6 || y < -6 - 1e-6 || y > 6 + 1e-6) return;
+        const clampedX = Math.max(-6, Math.min(6, x));
+        const clampedY = Math.max(-6, Math.min(6, y));
+        if (!pts.some(p => Math.hypot(p.x - clampedX, p.y - clampedY) < 1e-4)) {
+          pts.push({ x: clampedX, y: clampedY });
+        }
+      };
+
+      addUnique(-6, -6 * m + b);
+      addUnique(6, 6 * m + b);
+      if (Math.abs(m) > 1e-6) {
+        addUnique((-6 - b) / m, -6);
+        addUnique((6 - b) / m, 6);
+      }
+      return pts.length >= 2 ? [pts[0], pts[pts.length - 1]] : null;
+    }
+
+    function renderCoordinatePlane() {
+      const svg = document.getElementById('coordPlaneSvg');
+      if (!svg) return;
+      const wp = state.waypoints[state.currentStageIndex];
+
+      let html = `
+        <defs>
+          <marker id="axisArrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#94a3b8" />
+          </marker>
+        </defs>
+      `;
+
+      // Grid lines (-6 to 6)
+      for (let i = -6; i <= 6; i++) {
+        const pos = 270 + i * 38;
+        const isAxis = i === 0;
+        html += `<line x1="${pos}" y1="32" x2="${pos}" y2="508" stroke="${isAxis ? '#94a3b8' : '#1e293b'}" stroke-width="${isAxis ? 2 : 1}" ${isAxis ? 'marker-start="url(#axisArrow)" marker-end="url(#axisArrow)"' : ''} />`;
+        html += `<line x1="32" y1="${pos}" x2="508" y2="${pos}" stroke="${isAxis ? '#94a3b8' : '#1e293b'}" stroke-width="${isAxis ? 2 : 1}" ${isAxis ? 'marker-start="url(#axisArrow)" marker-end="url(#axisArrow)"' : ''} />`;
+      }
+
+      // Axis tick labels with dark backing halos
+      for (let i = -6; i <= 6; i++) {
+        if (i === 0) continue;
+        const px = 270 + i * 38;
+        const py = 270 - i * 38;
+        html += `<rect x="${px - 9}" y="275" width="18" height="12" rx="3" fill="#090d16" opacity="0.88" />`;
+        html += `<text x="${px}" y="284" text-anchor="middle" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="9.5">${i}</text>`;
+        html += `<rect x="247" y="${py - 6}" width="18" height="12" rx="3" fill="#090d16" opacity="0.88" />`;
+        html += `<text x="256" y="${py + 3}" text-anchor="end" fill="#64748b" font-family="JetBrains Mono, monospace" font-size="9.5">${i}</text>`;
+      }
+
+      // Axis titles
+      html += `<text x="516" y="264" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="11" font-weight="bold">x</text>`;
+      html += `<text x="278" y="26" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="11" font-weight="bold">y</text>`;
+
+      // Completed golden routes
+      for (let i = 0; i < state.currentStageIndex; i++) {
+        const seg = state.waypoints[i];
+        const p1 = coordToSvg(seg.from.x, seg.from.y);
+        const p2 = coordToSvg(seg.to.x, seg.to.y);
+        html += `<line x1="${p1.cx}" y1="${p1.cy}" x2="${p2.cx}" y2="${p2.cy}" stroke="#f59e0b" stroke-width="3" stroke-linecap="round" opacity="0.85" />`;
+      }
+
+      // Current active leg
+      if (wp) {
+        const p1 = coordToSvg(wp.from.x, wp.from.y);
+        const p2 = coordToSvg(wp.to.x, wp.to.y);
+
+        // Adventurer Class Perk: Live Rise (Δy) / Run (Δx) right-triangle guide
+        if (state.character === 'adventurer' && state.phase === 'slope') {
+          const corner = coordToSvg(wp.to.x, wp.from.y);
+          const dy = wp.to.y - wp.from.y;
+          const dx = wp.to.x - wp.from.x;
+          html += `<line x1="${p1.cx}" y1="${p1.cy}" x2="${corner.cx}" y2="${corner.cy}" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="4 3" />`;
+          html += `<line x1="${corner.cx}" y1="${corner.cy}" x2="${p2.cx}" y2="${p2.cy}" stroke="#34d399" stroke-width="1.8" stroke-dasharray="4 3" />`;
+          html += `<text x="${(p1.cx + corner.cx) / 2}" y="${corner.cy + (dy >= 0 ? 13 : -6)}" text-anchor="middle" stroke="#090d16" stroke-width="3" paint-order="stroke" fill="#38bdf8" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="bold">Δx=${dx}</text>`;
+          html += `<text x="${corner.cx + (dx >= 0 ? 6 : -6)}" y="${(corner.cy + p2.cy) / 2}" text-anchor="${dx >= 0 ? 'start' : 'end'}" stroke="#090d16" stroke-width="3" paint-order="stroke" fill="#34d399" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="bold">Δy=${dy}</text>`;
+        }
+
+        if (state.phase !== 'slope') {
+          html += `<line x1="${p1.cx}" y1="${p1.cy}" x2="${p2.cx}" y2="${p2.cy}" stroke="#fbbf24" stroke-width="3.2" stroke-linecap="round" />`;
+        } else {
+          html += `<line x1="${p1.cx}" y1="${p1.cy}" x2="${p2.cx}" y2="${p2.cy}" stroke="#38bdf8" stroke-width="2" stroke-dasharray="5 5" class="animate-dash" opacity="0.65" />`;
+        }
+
+        // Clipped red dashed line when player enters an off-course equation
+        if (state.wrongTrajectory && state.phase === 'slope') {
+          const seg = clipLineToGrid(state.wrongTrajectory.m, state.wrongTrajectory.b);
+          if (seg) {
+            const w1 = coordToSvg(seg[0].x, seg[0].y);
+            const w2 = coordToSvg(seg[1].x, seg[1].y);
+            html += `<line x1="${w1.cx}" y1="${w1.cy}" x2="${w2.cx}" y2="${w2.cy}" stroke="#f43f5e" stroke-width="2" stroke-dasharray="4 4" opacity="0.88" />`;
+          }
+        }
+      }
+
+      // Base Camp Pin (Point 0)
+      const basePt = coordToSvg(state.baseCoord.x, state.baseCoord.y);
+      const isBaseActive = state.currentStageIndex === 0 && state.phase === 'slope';
+      const baseLabel = `Base Camp (${state.baseCoord.x}, ${state.baseCoord.y})`;
+      html += `
+        <g class="cursor-pointer" data-tooltip="${baseLabel}"
+           onmouseenter="showPinTooltip(event, this.getAttribute('data-tooltip'))"
+           onclick="showPinTooltip(event, this.getAttribute('data-tooltip'))"
+           onmouseleave="hidePinTooltip()">
+          <circle cx="${basePt.cx}" cy="${basePt.cy}" r="${isBaseActive ? 10 : 8}" fill="#0f172a" stroke="#94a3b8" stroke-width="2" />
+          <circle cx="${basePt.cx}" cy="${basePt.cy}" r="3.5" fill="#e2e8f0" />
+          <text x="${basePt.cx}" y="${basePt.cy + 19}" text-anchor="middle" stroke="#090d16" stroke-width="3" paint-order="stroke" fill="#cbd5e1" font-family="JetBrains Mono, monospace" font-size="9.5">(${state.baseCoord.x},${state.baseCoord.y})</text>
+        </g>
+      `;
+
+      // Destination Micro-Pins (Points 1..5)
+      state.waypoints.forEach((item, idx) => {
+        const pt = coordToSvg(item.to.x, item.to.y);
+        const isTarget = idx === state.currentStageIndex;
+        const isCleared = idx < state.currentStageIndex || (idx === state.currentStageIndex && state.phase !== 'slope');
+        const radius = isTarget ? 11 : 9;
+        const ringColor = isTarget ? '#fbbf24' : isCleared ? '#34d399' : item.accent;
+        const tooltipText = `${idx + 1}. ${item.name} (${item.to.x}, ${item.to.y}) • ${item.difficulty}`.replace(/"/g, '&quot;');
+
+        html += `
+          <g class="cursor-pointer" data-tooltip="${tooltipText}"
+             onmouseenter="showPinTooltip(event, this.getAttribute('data-tooltip'))"
+             onclick="showPinTooltip(event, this.getAttribute('data-tooltip'))"
+             onmouseleave="hidePinTooltip()">
+            ${isTarget ? `<circle cx="${pt.cx}" cy="${pt.cy}" r="15" fill="none" stroke="#fbbf24" stroke-width="1.5" stroke-dasharray="3 2" />` : ''}
+            <circle cx="${pt.cx}" cy="${pt.cy}" r="${radius}" fill="#0f172a" stroke="${ringColor}" stroke-width="2" />
+            <svg x="${pt.cx - 5.5}" y="${pt.cy - 5.5}" width="11" height="11" viewBox="0 0 32 32">${item.svg.replace(/<svg[^>]*>|<\/svg>/g, '')}</svg>
+            <text x="${pt.cx}" y="${pt.cy + 20}" text-anchor="middle" stroke="#090d16" stroke-width="3" paint-order="stroke" fill="${isTarget ? '#fde047' : '#cbd5e1'}" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="${isTarget ? 'bold' : 'normal'}">(${item.to.x},${item.to.y})</text>
+          </g>
+        `;
+      });
+
+      svg.innerHTML = html;
+
+      // Compact Route Legend Strip
+      const legend = document.getElementById('mapRouteLegend');
+      if (legend) {
+        const itemsHtml = [
+          `<div class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-800 flex items-center gap-1.5 truncate">
+            <span class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
+            <span class="text-slate-300 truncate">Camp (${state.baseCoord.x},${state.baseCoord.y})</span>
+          </div>`,
+          ...state.waypoints.map((w, i) => `
+            <div class="px-2 py-1 rounded-lg bg-slate-900 border ${i === state.currentStageIndex ? 'border-amber-400/60' : 'border-slate-800'} flex items-center gap-1.5 truncate">
+              <span class="w-3.5 h-3.5 shrink-0">${w.svg}</span>
+              <span class="text-slate-200 truncate">${w.shortName} (${w.to.x},${w.to.y})</span>
+            </div>
+          `)
+        ];
+        legend.innerHTML = itemsHtml.join('');
+      }
+    }
+
+    function showPinTooltip(evt, label) {
+      const tip = document.getElementById('mapTooltip');
+      const svgEl = document.getElementById('coordPlaneSvg');
+      if (!tip || !svgEl || !label) return;
+      const rect = svgEl.getBoundingClientRect();
+      tip.textContent = label;
+      tip.style.left = `${Math.min(rect.width - 190, Math.max(8, evt.clientX - rect.left + 10))}px`;
+      tip.style.top = `${Math.max(8, evt.clientY - rect.top - 28)}px`;
+      tip.classList.remove('hidden');
+    }
+
+    function hidePinTooltip() {
+      const tip = document.getElementById('mapTooltip');
+      if (tip) tip.classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 8. ACTIVE STAGE RENDERING & GAMEPLAY HANDLERS
+    // =========================================================================
+    function renderHudAndStepper() {
+      const charMap = {
+        knight: '🛡️ Knight',
+        adventurer: '🧭 Adventurer',
+        wizard: '🧙 Wizard'
+      };
+      document.getElementById('hudCharBadge').textContent = charMap[state.character] || '🛡️ Knight';
+      document.getElementById('hudScore').textContent = state.score.toLocaleString();
+      document.getElementById('hudSeedBadge').textContent = `SEED: ${state.seed}`;
+
+      let heartsHtml = '';
+      for (let i = 0; i < state.maxShields; i++) {
+        heartsHtml += i < state.shields ? '<span>❤️</span>' : '<span class="opacity-25">🖤</span>';
+      }
+      document.getElementById('hudShields').innerHTML = heartsHtml;
+
+      const abilityBtn = document.getElementById('hudAbilityBtn');
+      const abilityText = document.getElementById('hudAbilityText');
+      if (state.character === 'knight') {
+        abilityText.textContent = state.aegisAvailable ? '🛡️ Aegis Shield: Active' : '🛡️ Aegis Used';
+        abilityBtn.disabled = true;
+      } else if (state.character === 'adventurer') {
+        abilityText.textContent = `🧭 Survey Slope m (${state.abilityCharges} left)`;
+        abilityBtn.disabled = state.abilityCharges <= 0 || state.phase !== 'slope';
+      } else {
+        abilityText.textContent = `🧙 Arcane Hint (${state.abilityCharges} left)`;
+        abilityBtn.disabled = state.abilityCharges <= 0;
+      }
+
+      const stepper = document.getElementById('routeStepper');
+      stepper.innerHTML = state.waypoints.map((wp, idx) => {
+        const done = idx < state.currentStageIndex;
+        const active = idx === state.currentStageIndex;
+        return `
+          <div class="p-2 rounded-xl border text-center transition ${
+            active
+              ? 'bg-amber-500/15 border-amber-400 text-amber-200'
+              : done
+              ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300'
+              : 'bg-slate-900/70 border-slate-800 text-slate-500'
+          }">
+            <div class="w-5 h-5 mx-auto mb-1">${wp.svg}</div>
+            <div class="text-[10px] font-bold truncate">${idx + 1}. ${wp.shortName}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderActiveStage() {
+      const wp = state.waypoints[state.currentStageIndex];
+      if (!wp) return;
+
+      renderHudAndStepper();
+      renderCoordinatePlane();
+
+      document.getElementById('destLogoSlot').innerHTML = `<div class="w-8 h-8">${wp.svg}</div>`;
+      document.getElementById('destTitle').textContent = wp.name;
+      document.getElementById('destDiffBadge').textContent = wp.difficulty;
+      document.getElementById('destTopicBadge').textContent = `Topic: ${wp.topic}`;
+      document.getElementById('destLore').textContent = wp.lore;
+
+      const phaseBadge = document.getElementById('phaseBadge');
+      const slopePanel = document.getElementById('slopeFormPanel');
+      const riddlePanel = document.getElementById('riddleFormPanel');
+      const escapePanel = document.getElementById('escapeRoomPanel');
+
+      slopePanel.classList.add('hidden');
+      riddlePanel.classList.add('hidden');
+      escapePanel.classList.add('hidden');
+
+      if (state.phase === 'slope') {
+        phaseBadge.textContent = 'Phase 1: Plot Course';
+        phaseBadge.className = 'px-2 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/40 text-[10px] font-bold uppercase tracking-wider';
+        slopePanel.classList.remove('hidden');
+        document.getElementById('slopePromptText').innerHTML = `
+          Navigate from <span class="font-mono-math text-amber-300 font-bold">(${wp.from.x}, ${wp.from.y})</span> to
+          <span class="font-mono-math text-emerald-300 font-bold">(${wp.to.x}, ${wp.to.y})</span>.
+          Find the slope <span class="font-mono-math">m</span> and y-intercept <span class="font-mono-math">b</span>.
+        `;
+        document.getElementById('slopeInputM').value = '';
+        document.getElementById('slopeInputB').value = '';
+        document.getElementById('slopeFeedback').classList.add('hidden');
+        document.getElementById('slopeHintBox').classList.add('hidden');
+      } else if (state.phase === 'riddle') {
+        phaseBadge.textContent = 'Phase 2: Checkpoint Trial';
+        phaseBadge.className = 'px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-300 border border-amber-400/40 text-[10px] font-bold uppercase tracking-wider';
+        riddlePanel.classList.remove('hidden');
+        document.getElementById('riddlePromptText').textContent = wp.trial.prompt;
+        document.getElementById('riddleInputX').value = '';
+        document.getElementById('riddleFeedback').classList.add('hidden');
+        document.getElementById('riddleHintBox').classList.add('hidden');
+      } else if (state.phase === 'escape') {
+        phaseBadge.textContent = 'Finale: 3-Lock Escape Room';
+        phaseBadge.className = 'px-2 py-0.5 rounded-md bg-purple-500/25 text-purple-200 border border-purple-400/40 text-[10px] font-bold uppercase tracking-wider';
+        escapePanel.classList.remove('hidden');
+        renderEscapeRoomState();
+      }
+      updateHostToolbarUI();
+    }
+
+    function useClassAbility() {
+      const wp = state.waypoints[state.currentStageIndex];
+      if (!wp) return;
+
+      if (state.character === 'adventurer' && state.phase === 'slope' && state.abilityCharges > 0) {
+        state.abilityCharges--;
+        const mFormatted = formatSlopeOrIntercept(wp.m);
+        document.getElementById('slopeInputM').value = mFormatted;
+        const hintBox = document.getElementById('slopeHintBox');
+        hintBox.textContent = `🧭 Survey Complete: Slope m = (${wp.to.y} - (${wp.from.y})) / (${wp.to.x} - (${wp.from.x})) = ${mFormatted}. Now plug in (${wp.from.x}, ${wp.from.y}) to solve for b!`;
+        hintBox.classList.remove('hidden');
+        renderHudAndStepper();
+      } else if (state.character === 'wizard' && state.abilityCharges > 0) {
+        state.abilityCharges--;
+        if (state.phase === 'slope') {
+          const hintBox = document.getElementById('slopeHintBox');
+          hintBox.textContent = `🧙 Arcane Formula: m = (${wp.to.y} - (${wp.from.y})) / (${wp.to.x} - (${wp.from.x})) = ${formatSlopeOrIntercept(wp.m)}. Then b = ${wp.from.y} - (${formatSlopeOrIntercept(wp.m)})(${wp.from.x}).`;
+          hintBox.classList.remove('hidden');
+        } else if (state.phase === 'riddle') {
+          const hintBox = document.getElementById('riddleHintBox');
+          hintBox.textContent = `🧙 Arcane Rune Deciphered: ${wp.trial.hint}`;
+          hintBox.classList.remove('hidden');
+        } else if (state.phase === 'escape') {
+          const nextLockIdx = state.escapeLocks.findIndex(v => !v);
+          if (nextLockIdx !== -1) {
+            const escHint = document.getElementById('escapeHintBox');
+            escHint.textContent = `🧙 Relic ${['I', 'II', 'III'][nextLockIdx]} Hint: ${wp.trial.locks[nextLockIdx].hint}`;
+            escHint.classList.remove('hidden');
+          }
+        }
+        renderHudAndStepper();
+      }
+    }
+
+    function applyMistakePenalty(feedbackEl, customMsg) {
+      if (state.character === 'knight' && state.aegisAvailable) {
+        state.aegisAvailable = false;
+        feedbackEl.className = 'p-3 rounded-xl text-xs font-medium bg-amber-500/20 border border-amber-400/50 text-amber-200 animate-shake';
+        feedbackEl.textContent = `🛡️ Aegis Block absorbed the trap! ${customMsg}`;
+        feedbackEl.classList.remove('hidden');
+        renderHudAndStepper();
+        return;
+      }
+      state.shields = Math.max(1, state.shields - 1);
+      feedbackEl.className = 'p-3 rounded-xl text-xs font-medium bg-rose-500/20 border border-rose-400/50 text-rose-200 animate-shake';
+      feedbackEl.textContent = `⚠️ Off course! (-1 Shield) ${customMsg}`;
+      feedbackEl.classList.remove('hidden');
+      renderHudAndStepper();
+    }
+
+    function submitSlopeEquation(event) {
+      if (event) event.preventDefault();
+      const wp = state.waypoints[state.currentStageIndex];
+      const userM = parseMathNumber(document.getElementById('slopeInputM').value);
+      const userB = parseMathNumber(document.getElementById('slopeInputB').value);
+      const feedback = document.getElementById('slopeFeedback');
+
+      if (!Number.isFinite(userM) || !Number.isFinite(userB)) {
+        feedback.className = 'p-3 rounded-xl text-xs font-medium bg-rose-500/20 border border-rose-400/50 text-rose-200';
+        feedback.textContent = 'Please enter valid numbers or fractions for both m and b.';
+        feedback.classList.remove('hidden');
+        return;
+      }
+
+      if (Math.abs(userM - wp.m) < 1e-4 && Math.abs(userB - wp.b) < 1e-4) {
+        state.wrongTrajectory = null;
+        state.score += 150;
+        showToast(`Trajectory locked: ${formatLinearEquation(wp.m, wp.b)} (+150 pts)`, '🧭');
+        state.phase = wp.trial.type === 'escape' ? 'escape' : 'riddle';
+        renderActiveStage();
+      } else {
+        state.wrongTrajectory = { m: userM, b: userB };
+        renderCoordinatePlane();
+        applyMistakePenalty(
+          feedback,
+          `Your line ${formatLinearEquation(userM, userB)} missed (${wp.to.x}, ${wp.to.y}) — plotted in dashed red on the grid.`
+        );
+      }
+    }
+
+    function submitCheckpointRiddle(event) {
+      if (event) event.preventDefault();
+      const wp = state.waypoints[state.currentStageIndex];
+      const userX = parseMathNumber(document.getElementById('riddleInputX').value);
+      const feedback = document.getElementById('riddleFeedback');
+
+      if (!Number.isFinite(userX)) {
+        feedback.className = 'p-3 rounded-xl text-xs font-medium bg-rose-500/20 border border-rose-400/50 text-rose-200';
+        feedback.textContent = 'Please enter a valid number for x.';
+        feedback.classList.remove('hidden');
+        return;
+      }
+
+      if (Math.abs(userX - wp.trial.answer) < 1e-4) {
+        state.score += 200;
+        state.logEntries.push({
+          name: wp.name,
+          eq: formatLinearEquation(wp.m, wp.b),
+          topic: wp.topic,
+          sol: wp.trial.summaryText
+        });
+        showToast(`${wp.name} conquered! (+200 pts)`, '🏆');
+        state.currentStageIndex++;
+        state.phase = 'slope';
+        state.wrongTrajectory = null;
+        renderActiveStage();
+      } else {
+        applyMistakePenalty(feedback, `x = ${userX} does not satisfy the guardian's condition. Check your steps and try again.`);
+      }
+    }
+
+    // =========================================================================
+    // 9. 3-LOCK MINI ESCAPE ROOM CONTROLLER (FINAL DESTINATION)
+    // =========================================================================
+    function resetEscapeInputs() {
+      for (let i = 0; i < 3; i++) {
+        const inputEl = document.getElementById(`relicInput${i}`);
+        if (inputEl) inputEl.value = '';
+      }
+      const escHint = document.getElementById('escapeHintBox');
+      if (escHint) {
+        escHint.classList.add('hidden');
+        escHint.textContent = '';
+      }
+    }
+
+    function renderEscapeRoomState() {
+      const wp = state.waypoints[state.currentStageIndex];
+      if (!wp || wp.trial.type !== 'escape') return;
+
+      const unlockedCount = state.escapeLocks.filter(Boolean).length;
+      const remaining = 3 - unlockedCount;
+      const statusHeader = document.getElementById('vaultStatusText');
+      statusHeader.textContent = remaining === 0 ? 'VAULT UNLOCKED!' : `${remaining} / 3 Locks Engaged`;
+      statusHeader.className = remaining === 0
+        ? 'text-xs font-mono-math text-emerald-300 font-bold'
+        : 'text-xs font-mono-math text-rose-300';
+
+      wp.trial.locks.forEach((lk, i) => {
+        const isOpen = state.escapeLocks[i];
+        document.getElementById(`relicPrompt${i}`).textContent = lk.prompt;
+        const statusEl = document.getElementById(`relicStatus${i}`);
+        const cardEl = document.getElementById(`relicCard${i}`);
+        const btnEl = document.getElementById(`relicBtn${i}`);
+        const inputEl = document.getElementById(`relicInput${i}`);
+        const boltEl = document.getElementById(`vaultBolt${i + 1}`);
+        const conduitEl = document.getElementById(`vaultConduit${i + 1}`);
+
+        if (isOpen) {
+          statusEl.textContent = '🔓 Disengaged';
+          statusEl.className = 'text-[11px] font-bold text-emerald-400';
+          cardEl.classList.add('border-emerald-500/50', 'bg-emerald-950/20');
+          btnEl.disabled = true;
+          btnEl.textContent = 'Cleared';
+          btnEl.classList.add('opacity-50');
+          inputEl.disabled = true;
+          if (boltEl) boltEl.setAttribute('fill', '#10b981');
+          if (conduitEl) {
+            conduitEl.setAttribute('stroke', '#fbbf24');
+            conduitEl.removeAttribute('stroke-dasharray');
+          }
+        } else {
+          statusEl.textContent = '🔒 Locked';
+          statusEl.className = 'text-[11px] font-bold text-rose-400';
+          cardEl.classList.remove('border-emerald-500/50', 'bg-emerald-950/20');
+          btnEl.disabled = false;
+          btnEl.textContent = `Disengage Bolt ${['I', 'II', 'III'][i]}`;
+          btnEl.classList.remove('opacity-50');
+          inputEl.disabled = false;
+          if (boltEl) boltEl.setAttribute('fill', '#f43f5e');
+          if (conduitEl) {
+            conduitEl.setAttribute('stroke', '#334155');
+            conduitEl.setAttribute('stroke-dasharray', '5 4');
+          }
+        }
+      });
+    }
+
+    function solveEscapeRelic(lockIdx) {
+      const wp = state.waypoints[state.currentStageIndex];
+      if (!wp || wp.trial.type !== 'escape' || state.escapeLocks[lockIdx]) return;
+      const lk = wp.trial.locks[lockIdx];
+      const inputEl = document.getElementById(`relicInput${lockIdx}`);
+      const val = parseMathNumber(inputEl.value);
+
+      if (!Number.isFinite(val)) {
+        showToast('Enter a valid number for x.', '⚠️');
+        return;
+      }
+
+      if (Math.abs(val - lk.answer) < 1e-4) {
+        state.escapeLocks[lockIdx] = true;
+        state.score += 175;
+        renderHudAndStepper();
+        renderEscapeRoomState();
+        showToast(`Relic ${['I', 'II', 'III'][lockIdx]} disengaged! (+175 pts)`, '🔓');
+
+        if (state.escapeLocks.every(Boolean)) {
+          state.logEntries.push({
+            name: wp.name,
+            eq: formatLinearEquation(wp.m, wp.b),
+            topic: wp.topic,
+            sol: wp.trial.summaryText
+          });
+          setTimeout(() => {
+            showVictoryScreen();
+          }, 750);
+        }
+      } else {
+        const cardEl = document.getElementById(`relicCard${lockIdx}`);
+        if (cardEl) {
+          cardEl.classList.remove('animate-shake');
+          void cardEl.offsetWidth;
+          cardEl.classList.add('animate-shake');
+        }
+        if (state.character === 'knight' && state.aegisAvailable) {
+          state.aegisAvailable = false;
+          showToast('🛡️ Aegis Block absorbed the vault shock! Try again.', '🛡️');
+        } else {
+          state.shields = Math.max(1, state.shields - 1);
+          showToast(`🔒 Bolt ${['I', 'II', 'III'][lockIdx]} held firm! (-1 Shield)`, '⚠️');
+        }
+        renderHudAndStepper();
+      }
+    }
+
+    // =========================================================================
+    // 10. VICTORY FINALE, CONFETTI & LEADERBOARD
+    // =========================================================================
+    function showVictoryScreen() {
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('victoryScreen').classList.remove('hidden');
+
+      // Replay treasure chest lid animation cleanly
+      const lid = document.getElementById('victoryChestLid');
+      if (lid) {
+        lid.classList.remove('chest-lid-open');
+        void lid.offsetWidth;
+        lid.classList.add('chest-lid-open');
+      }
+
+      const shieldBonus = state.shields * 75;
+      let total = state.score + shieldBonus;
+      if (state.character === 'wizard') {
+        total = Math.round(total * 1.15);
+      }
+      state.score = total;
+
+      document.getElementById('victoryFinalScore').textContent = total.toLocaleString();
+      document.getElementById('victorySubtitle').textContent =
+        `Completed Seed ${state.seed} as ${state.character.toUpperCase()} with ${state.shields} shields remaining (+${shieldBonus} shield bonus${state.character === 'wizard' ? ' + 15% Wizard arcane bonus' : ''}).`;
+
+      const logBody = document.getElementById('victoryLogBody');
+      logBody.innerHTML = state.logEntries.map(entry => `
+        <tr>
+          <td class="py-2.5 pr-3 font-bold text-white">${entry.name}</td>
+          <td class="py-2.5 pr-3 font-mono-math text-sky-300">${entry.eq}</td>
+          <td class="py-2.5 pr-3 text-slate-300">${entry.topic}</td>
+          <td class="py-2.5 font-mono-math text-amber-300">${entry.sol}</td>
+        </tr>
+      `).join('');
+
+      saveAndRenderLeaderboard(total);
+      launchVictoryConfetti();
+      updateHostToolbarUI();
+    }
+
+    function saveAndRenderLeaderboard(newScore) {
+      const storageKey = 'quest_for_x_leaderboard_v1';
+      let records = [];
+      try {
+        records = JSON.parse(localStorage.getItem(storageKey) || '[]');
+      } catch (e) {
+        records = [];
+      }
+      records.push({
+        character: state.character,
+        seed: state.seed,
+        score: newScore,
+        date: new Date().toLocaleDateString()
+      });
+      records.sort((a, b) => b.score - a.score);
+      records = records.slice(0, 5);
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(records));
+      } catch (e) {}
+
+      const list = document.getElementById('leaderboardList');
+      list.innerHTML = records.map((rec, i) => `
+        <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between text-xs">
+          <div class="flex items-center gap-2">
+            <span class="font-display font-bold text-amber-400">#${i + 1}</span>
+            <span class="capitalize text-slate-200 font-semibold">${rec.character}</span>
+            <span class="font-mono-math text-[10px] text-slate-500">(${rec.seed})</span>
+          </div>
+          <span class="font-mono-math font-bold text-amber-300">${rec.score.toLocaleString()}</span>
+        </div>
+      `).join('');
+    }
+
+    function copyVictoryChallengeCard() {
+      const shareUrl = buildSeedShareUrl(state.seed);
+      const text = `🏆 I unlocked the Vault of X in The Quest for X (Barakah Game Studio)!\n🧭 Seed: ${state.seed} | Score: ${state.score.toLocaleString()} pts\n🔗 Play my exact map: ${shareUrl}`;
+      copyTextToClipboard(text, 'Copied challenge card & link to clipboard!', '🏆');
+    }
+
+    function launchVictoryConfetti() {
+      const layer = document.getElementById('confettiLayer');
+      if (!layer) return;
+      layer.innerHTML = '';
+      const colors = ['#fbbf24', '#38bdf8', '#34d399', '#c084fc', '#f97316'];
+      for (let i = 0; i < 42; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}vw`;
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.animationDuration = `${2.2 + Math.random() * 2.2}s`;
+        piece.style.animationDelay = `${Math.random() * 0.6}s`;
+        layer.appendChild(piece);
+      }
+    }
+
+    // =========================================================================
+    // 11. INITIALIZATION & GLOBAL KEYBOARD SHORTCUTS
+    // =========================================================================
+    window.addEventListener('keydown', evt => {
+      if (evt.key === 'Escape') {
+        const modal = document.getElementById('hostPasswordModal');
+        if (modal && !modal.classList.contains('hidden')) {
+          closeHostPasswordModal();
+        }
+      }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      try {
+        renderSetupDestinationStrip();
+        const hashSeed = window.location.hash ? decodeURIComponent(window.location.hash.slice(1)) : '';
+        const params = new URLSearchParams(window.location.search);
+        const urlSeed = hashSeed || params.get('s') || params.get('seed');
+        if (urlSeed) {
+          const sanitized = urlSeed.trim().toUpperCase().slice(0, 12);
+          if (sanitized) {
+            document.getElementById('seedCodeInput').value = sanitized;
+            showToast(`Loaded shared seed: ${sanitized}`, '🎲');
+          }
+        }
+      } catch (e) {
+        // Ignore URL parsing errors in sandboxed iframes
+      }
+    });
+  </script>
+</body>
+</html>
